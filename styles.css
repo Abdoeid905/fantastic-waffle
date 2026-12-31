@@ -1,0 +1,1009 @@
+/* ==========================================================================
+   New Year 2027 Greeting — Samma
+   3D Interactive Fireworks Experience
+   ========================================================================== */
+
+:root {
+  /* Palette — Nocturnal Midnight & Champagne Gold */
+  --bg-obsidian: #05060b;
+  --bg-midnight: #0a1020;
+  --gold-bright: #fff6dc;
+  --gold-champagne: #f7df9c;
+  --gold-warm: #e4b65c;
+  --gold-amber: #c98f32;
+  --gold-bronze: #6c4a15;
+  --gold-deep: #352105;
+  --rose-champagne: #f4cdb4;
+  --ink-ivory: #fffdf8;
+
+  /* Glassmorphism Surfaces */
+  --glass-bg: rgba(11, 15, 28, 0.44);
+  --glass-bg-hover: rgba(24, 30, 50, 0.62);
+  --glass-border: rgba(247, 223, 156, 0.24);
+  --glass-border-hover: rgba(247, 223, 156, 0.56);
+  --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 246, 220, 0.16);
+  --control-ink: #fdf6e3;
+
+  /* Video Cropping Controls
+     Adjust these three values if video_1.mp4 shows any code editor edge:
+     --crop-top:    fraction removed from the very top edge (watermark/timer margin)
+     --crop-bottom: fraction removed from the bottom (hanabi.py code editor ~45%)
+     --focus-y:     vertical anchor inside the remaining visible sky/mountain band */
+  --crop-top: 0.03;
+  --crop-bottom: 0.46;
+  --focus-y: 0.58;
+  --overscan: 1.07;
+
+  /* Typography */
+  --font-script: "Great Vibes", "Playfair Display", Georgia, serif;
+  --font-display: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+
+  /* Interactive 3D State (updated smoothly by script.js) */
+  --rx: 0deg;
+  --ry: 0deg;
+  --px: 0px;
+  --py: 0px;
+  --spec-x: 50%;
+  --spec-y: 50%;
+  --burst-flash: 0;
+}
+
+/* Light-mode preference refinement (keeps rich night-sky legibility over fireworks) */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg-obsidian: #0b0e1a;
+    --bg-midnight: #161d34;
+    --glass-bg: rgba(20, 24, 42, 0.36);
+    --glass-bg-hover: rgba(30, 36, 62, 0.52);
+    --glass-border: rgba(255, 236, 186, 0.32);
+    --control-ink: #fffaf0;
+  }
+}
+
+/* ==========================================================================
+   Base Reset — Locked 100vh / 100dvh, Zero Scroll
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--bg-obsidian);
+  color: var(--ink-ivory);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  perspective: 1200px;
+  perspective-origin: 50% 48%;
+  background:
+    radial-gradient(ellipse 110% 80% at 50% 25%, #121a33 0%, #090d1a 52%, var(--bg-obsidian) 100%);
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+/* ==========================================================================
+   3D Perspective World Container & Depth Planes
+   ========================================================================== */
+
+.scene-3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  overflow: hidden;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+/* Layer 1: Video Backplane (flat oversized bleed so parallax shifts NEVER show edge seams or blur video) */
+.layer-backdrop {
+  inset: -48px;
+  transform: translate3d(calc(var(--px) * -0.55), calc(var(--py) * -0.55), 0) scale(1.04);
+  transform-style: flat;
+  overflow: hidden;
+  background-color: var(--bg-obsidian);
+  will-change: transform;
+}
+
+.video-crop-viewport {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-obsidian);
+}
+
+/* CSS baseline guarantee + hard physical clip-path so bottom ~46% NEVER renders.
+   script.js refines exact width/height/top once video metadata arrives so the
+   remaining top sky + mountains + water fill 100% of every screen ratio cleanly. */
+.bg-video {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  height: calc(100% / (1 - var(--crop-top) - var(--crop-bottom)));
+  transform: translate3d(-50%, calc(var(--crop-top) * -100%), 0);
+  object-fit: cover;
+  object-position: center top;
+  clip-path: inset(
+    calc(var(--crop-top) * 100%)
+    0
+    calc(var(--crop-bottom) * 100%)
+    0
+  );
+  -webkit-clip-path: inset(
+    calc(var(--crop-top) * 100%)
+    0
+    calc(var(--crop-bottom) * 100%)
+    0
+  );
+  filter: saturate(1.12) contrast(1.06) brightness(0.95);
+  opacity: 0;
+  transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.stage.has-video .bg-video {
+  opacity: 1;
+}
+
+/* Procedural fallback night sky + mountains + lake reflection (hidden when video plays) */
+.scene-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 1;
+  transition: opacity 950ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage.has-video .scene-canvas {
+  opacity: 0;
+}
+
+/* ==========================================================================
+   Layer 2: Corner Watermark/Timer Darkening & Readability Vignette
+   ========================================================================== */
+
+.layer-atmosphere {
+  inset: -32px;
+  transform-style: flat;
+}
+
+/* Subtle top band darkening so edge timers/watermarks recede naturally */
+.mask-top-edge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24%;
+  background: linear-gradient(
+    to bottom,
+    rgba(3, 5, 11, 0.86) 0%,
+    rgba(4, 6, 14, 0.48) 38%,
+    rgba(4, 6, 14, 0) 100%
+  );
+}
+
+/* Dedicated top-left & top-right corner masks for watermark & timer hiding */
+.mask-corner {
+  position: absolute;
+  top: -4%;
+  width: clamp(190px, 34vw, 480px);
+  height: clamp(130px, 28vh, 270px);
+}
+
+.mask-corner-tl {
+  left: -4%;
+  background: radial-gradient(
+    ellipse 88% 82% at 14% 12%,
+    rgba(2, 4, 9, 0.94) 0%,
+    rgba(3, 5, 12, 0.68) 42%,
+    rgba(3, 5, 12, 0) 78%
+  );
+}
+
+.mask-corner-tr {
+  right: -4%;
+  background: radial-gradient(
+    ellipse 88% 82% at 86% 12%,
+    rgba(2, 4, 9, 0.94) 0%,
+    rgba(3, 5, 12, 0.68) 42%,
+    rgba(3, 5, 12, 0) 78%
+  );
+}
+
+/* Soft feathered dark halo behind greeting text so bright bursts never wash it out */
+.mask-center-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 46% 32% at 50% 48%,
+      rgba(4, 6, 14, 0.56) 0%,
+      rgba(5, 8, 18, 0.34) 48%,
+      rgba(5, 8, 18, 0) 82%
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(0, 0, 0, 0) 56%,
+      rgba(2, 4, 10, 0.56) 100%
+    );
+}
+
+/* Soft bottom gradient anchoring glass controls above the water reflection */
+.mask-bottom-edge {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 22%;
+  background: linear-gradient(
+    to top,
+    rgba(3, 4, 10, 0.72) 0%,
+    rgba(4, 6, 14, 0.28) 52%,
+    rgba(4, 6, 14, 0) 100%
+  );
+}
+
+/* Dynamic warm ambient light flare triggered by fireworks explosions */
+.ambient-glow-pulse {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 58% 42% at 50% 44%,
+    rgba(247, 214, 130, 0.28) 0%,
+    rgba(228, 166, 78, 0.11) 42%,
+    rgba(0, 0, 0, 0) 75%
+  );
+  opacity: calc(0.2 + var(--burst-flash) * 0.72);
+  mix-blend-mode: screen;
+  animation: ambientBreathe 7.2s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+/* ==========================================================================
+   Layer 3: Interactive 3D Canvas (Sparkles + Click-to-Launch Fireworks)
+   ========================================================================== */
+
+.layer-particles {
+  inset: -24px;
+  transform: translate3d(calc(var(--px) * 0.25), calc(var(--py) * 0.25), 14px);
+  transform-style: flat;
+}
+
+.fx-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ==========================================================================
+   Layer 4: Floating 3D Greeting Typography
+   ========================================================================== */
+
+.layer-greeting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(1.25rem, env(safe-area-inset-top))
+    clamp(1rem, 4vw, 3rem)
+    max(4.5rem, env(safe-area-inset-bottom));
+  perspective: 1100px;
+  transform: translate3d(calc(var(--px) * 0.65), calc(var(--py) * 0.65), 40px);
+  transform-style: preserve-3d;
+}
+
+.greeting-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transform-style: preserve-3d;
+  animation: greetingFloat 6.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.greeting-tilt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  will-change: transform;
+}
+
+/* Minimal 3D 2027 Badge */
+.year-badge-wrap {
+  margin-bottom: clamp(0.85rem, 2.2vh, 1.5rem);
+  transform: translateZ(26px);
+  transform-style: preserve-3d;
+}
+
+.year-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.42rem 1.3rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    145deg,
+    rgba(22, 26, 44, 0.56) 0%,
+    rgba(8, 11, 22, 0.72) 100%
+  );
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(247, 223, 156, 0.34);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.42),
+    0 0 24px rgba(247, 214, 130, 0.16),
+    inset 0 1px 0 rgba(255, 250, 232, 0.28);
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
+}
+
+.year-badge:hover {
+  transform: translateZ(10px) scale(1.045);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.5),
+    0 0 32px rgba(247, 214, 130, 0.28),
+    inset 0 1px 0 rgba(255, 250, 232, 0.42);
+}
+
+.year-badge-border {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(255, 240, 190, 0.72) 40deg,
+    transparent 95deg,
+    transparent 180deg,
+    rgba(244, 205, 180, 0.5) 225deg,
+    transparent 290deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: badgeRimSpin 8s linear infinite;
+  pointer-events: none;
+}
+
+.year-badge-sheen {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle 72px at var(--spec-x) var(--spec-y),
+    rgba(255, 246, 218, 0.28),
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.year-text {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(0.76rem, 1.45vw, 0.92rem);
+  font-weight: 500;
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+  background: linear-gradient(120deg, var(--gold-bright) 0%, var(--gold-champagne) 48%, var(--gold-warm) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 8px rgba(247, 223, 156, 0.35));
+}
+
+.star-icon {
+  fill: var(--gold-champagne);
+  filter: drop-shadow(0 0 6px rgba(247, 223, 156, 0.85));
+}
+
+.star-icon-sm {
+  width: 9px;
+  height: 9px;
+  animation: starTwinkle 3.4s ease-in-out infinite;
+}
+
+.star-icon-sm:last-of-type {
+  animation-delay: 1.7s;
+}
+
+.star-icon-md {
+  width: 13px;
+  height: 13px;
+  animation: starTwinkle 4.2s ease-in-out infinite 0.5s;
+}
+
+/* Greeting Heading Container */
+.greeting-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.15rem, 0.8vh, 0.55rem);
+  transform-style: preserve-3d;
+  font-weight: 400;
+}
+
+/* Line 1: Happy New Year */
+.greeting-line-1-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(0.65rem, 2.2vw, 1.35rem);
+  transform: translateZ(16px);
+}
+
+.ornament-line {
+  width: clamp(22px, 5vw, 62px);
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(247, 223, 156, 0.72),
+    rgba(255, 250, 232, 0.9)
+  );
+  box-shadow: 0 0 8px rgba(247, 223, 156, 0.45);
+}
+
+.ornament-line:last-child {
+  transform: scaleX(-1);
+}
+
+.greeting-line-1 {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2.65vw, 1.85rem);
+  font-weight: 300;
+  letter-spacing: clamp(0.16em, 0.42vw, 0.26em);
+  text-indent: clamp(0.16em, 0.42vw, 0.26em);
+  color: var(--ink-ivory);
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.72),
+    0 0 18px rgba(255, 244, 214, 0.52),
+    0 0 42px rgba(240, 198, 108, 0.28);
+  white-space: nowrap;
+}
+
+/* Line 2: Samma (Stacked 3D extrusion + glow halo + metallic shimmering face) */
+.greeting-line-2-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 0.08em 0.34em 0.18em;
+  transform-style: preserve-3d;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.greeting-line-2 {
+  grid-area: 1 / 1;
+  font-family: var(--font-script);
+  font-size: clamp(4.6rem, 16vw, 11.4rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.018em;
+  white-space: nowrap;
+  padding: 0.06em 0.18em 0.1em;
+}
+
+/* Back extruded 3D metallic depth */
+.greeting-line-2-depth {
+  color: var(--gold-deep);
+  transform: translateZ(-22px);
+  text-shadow:
+    0 1px 0 var(--gold-bronze),
+    0 2px 0 #5b3d0f,
+    0 3px 0 #4d330b,
+    0 4px 0 #3f2807,
+    0 6px 0 #2d1b04,
+    0 12px 24px rgba(0, 0, 0, 0.78),
+    0 22px 44px rgba(0, 0, 0, 0.58);
+  opacity: 0.92;
+  user-select: none;
+}
+
+/* Luminous bloom synced visually with fireworks */
+.greeting-line-2-halo {
+  color: var(--gold-champagne);
+  transform: translateZ(-8px);
+  filter: blur(18px);
+  opacity: calc(0.36 + var(--burst-flash) * 0.44);
+  animation: haloBreathe 5.4s ease-in-out infinite;
+  user-select: none;
+  will-change: opacity, transform;
+}
+
+/* Crisp front metallic gold / ivory shimmer gradient */
+.greeting-line-2-face {
+  position: relative;
+  transform: translateZ(14px);
+  background-image: linear-gradient(
+    108deg,
+    #fffdf7 0%,
+    #fff2cc 18%,
+    #f6d683 34%,
+    #e2ae4e 46%,
+    #ffffff 52%,
+    #f9e2a4 60%,
+    #d69d3b 78%,
+    #fff6dc 92%,
+    #fffdf7 100%
+  );
+  background-size: 240% 100%;
+  background-position: var(--spec-x) 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0 0 12px rgba(255, 244, 210, 0.42))
+    drop-shadow(0 4px 14px rgba(0, 0, 0, 0.38));
+  animation: goldShimmerSweep 6.2s ease-in-out infinite;
+}
+
+/* Subtle bottom flourish */
+.greeting-flourish {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: clamp(0.15rem, 1vh, 0.5rem);
+  transform: translateZ(12px);
+  opacity: 0.85;
+}
+
+.flourish-hairline {
+  width: clamp(44px, 11vw, 112px);
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(247, 223, 156, 0.52),
+    rgba(255, 246, 220, 0.88)
+  );
+}
+
+.flourish-hairline:last-child {
+  transform: scaleX(-1);
+}
+
+/* Entrance Choreography */
+.greeting-stack.is-entering .year-badge-wrap {
+  animation: fadeRiseIn 950ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.greeting-stack.is-entering .greeting-line-1-wrap {
+  animation: fadeRiseIn 1050ms cubic-bezier(0.22, 1, 0.36, 1) 340ms both;
+}
+
+.greeting-stack.is-entering .greeting-line-2-wrap {
+  animation: nameReveal3D 1350ms cubic-bezier(0.19, 1, 0.22, 1) 560ms both;
+}
+
+.greeting-stack.is-entering .greeting-flourish {
+  animation: fadeRiseIn 1000ms cubic-bezier(0.22, 1, 0.36, 1) 920ms both;
+}
+
+/* ==========================================================================
+   Layer 5: Foreground 3D Twinkling Dust Motes
+   ========================================================================== */
+
+.layer-foreground {
+  inset: -32px;
+  transform: translate3d(calc(var(--px) * 1.1), calc(var(--py) * 1.1), 80px);
+  transform-style: flat;
+}
+
+.fg-star {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf4 0%, #f7df9c 45%, transparent 72%);
+  opacity: 0;
+  animation: fgStarDrift var(--dur, 7s) ease-in-out var(--delay, 0s) infinite;
+}
+
+/* ==========================================================================
+   Interactive Hint & Glassmorphism Controls Dock
+   ========================================================================== */
+
+.interaction-hint {
+  position: fixed;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: max(1.1rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.46rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: rgba(255, 246, 224, 0.76);
+  background: rgba(8, 12, 24, 0.32);
+  border: 1px solid rgba(247, 223, 156, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 700ms ease, transform 700ms ease;
+}
+
+.interaction-hint.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hint-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--gold-champagne);
+  opacity: 0.85;
+}
+
+.controls-dock {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: var(--glass-shadow);
+  pointer-events: auto;
+}
+
+.glass-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--control-ink);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  height: 36px;
+  padding: 0 0.88rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  cursor: pointer;
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease;
+}
+
+.glass-btn:hover {
+  background: var(--glass-bg-hover);
+  border-color: var(--glass-border-hover);
+  color: var(--gold-bright);
+  transform: translateY(-1px);
+  box-shadow: 0 0 18px rgba(247, 223, 156, 0.16);
+}
+
+.glass-btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.glass-btn:focus-visible {
+  outline: 2px solid var(--gold-champagne);
+  outline-offset: 2px;
+}
+
+.btn-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* Mute / Unmute icon state */
+.glass-btn-sound .icon-unmuted {
+  display: none;
+}
+
+.glass-btn-sound.is-unmuted {
+  background: rgba(247, 223, 156, 0.14);
+  border-color: rgba(247, 223, 156, 0.38);
+  color: var(--gold-bright);
+}
+
+.glass-btn-sound.is-unmuted .icon-muted {
+  display: none;
+}
+
+.glass-btn-sound.is-unmuted .icon-unmuted {
+  display: block;
+}
+
+/* Subtle spin on Replay press */
+.glass-btn.is-replaying .btn-icon {
+  animation: replaySpin 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   Keyframes
+   ========================================================================== */
+
+@keyframes fadeRiseIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 20px, -18px);
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 16px);
+    filter: blur(0);
+  }
+}
+
+@keyframes nameReveal3D {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 28px, -65px) scale(0.9);
+    filter: blur(10px);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes greetingFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 12px);
+  }
+}
+
+@keyframes goldShimmerSweep {
+  0% {
+    background-position: 120% 50%;
+  }
+  50% {
+    background-position: -20% 50%;
+  }
+  100% {
+    background-position: 120% 50%;
+  }
+}
+
+@keyframes haloBreathe {
+  0%, 100% {
+    transform: translateZ(-8px) scale(0.985);
+  }
+  42% {
+    transform: translateZ(-8px) scale(1.045);
+  }
+  68% {
+    transform: translateZ(-8px) scale(1);
+  }
+}
+
+@keyframes ambientBreathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.07);
+  }
+  64% {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes badgeRimSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes starTwinkle {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(0.86) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16) rotate(18deg);
+  }
+}
+
+@keyframes fgStarDrift {
+  0%, 100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.5);
+  }
+  30% {
+    opacity: var(--max-op, 0.72);
+  }
+  50% {
+    opacity: var(--max-op, 0.72);
+    transform: translate3d(var(--drift-x, 12px), var(--drift-y, -24px), 0) scale(1.1);
+  }
+  80% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes replaySpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* ==========================================================================
+   Responsive Adaptation (Tablet & Mobile <= 768px)
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  .stage {
+    perspective: 900px;
+  }
+
+  .layer-greeting {
+    padding-bottom: max(5.2rem, env(safe-area-inset-bottom));
+  }
+
+  .greeting-line-1 {
+    font-size: clamp(0.86rem, 3.6vw, 1.2rem);
+    letter-spacing: 0.16em;
+    text-indent: 0.16em;
+  }
+
+  .greeting-line-2 {
+    font-size: clamp(4.1rem, 21vw, 7.6rem);
+  }
+
+  .ornament-line {
+    width: clamp(16px, 7vw, 34px);
+  }
+
+  .interaction-hint {
+    left: 50%;
+    bottom: max(4.35rem, calc(env(safe-area-inset-bottom) + 3.4rem));
+    transform: translate(-50%, 6px);
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .interaction-hint.is-visible {
+    transform: translate(-50%, 0);
+  }
+
+  .controls-dock {
+    right: 50%;
+    transform: translateX(50%);
+    bottom: max(0.85rem, env(safe-area-inset-bottom));
+    gap: 0.25rem;
+    padding: 0.3rem;
+  }
+
+  .glass-btn {
+    height: 38px;
+    padding: 0 0.78rem;
+    font-size: 0.67rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .glass-btn .btn-label {
+    letter-spacing: 0.06em;
+  }
+
+  .glass-btn {
+    padding: 0 0.68rem;
+    gap: 0.32rem;
+  }
+
+  .mask-corner {
+    width: 62vw;
+    height: 22vh;
+  }
+}
+
+/* Landscape phones with tight height */
+@media (max-height: 500px) {
+  .layer-greeting {
+    padding-bottom: max(2.2rem, env(safe-area-inset-bottom));
+  }
+
+  .year-badge-wrap {
+    margin-bottom: 0.45rem;
+  }
+
+  .greeting-line-2 {
+    font-size: clamp(3.1rem, 22vh, 5.2rem);
+  }
+
+  .greeting-flourish {
+    display: none;
+  }
+
+  .interaction-hint {
+    display: none;
+  }
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .scene-3d,
+  .greeting-stack,
+  .year-badge-border,
+  .greeting-line-2-face,
+  .greeting-line-2-halo,
+  .ambient-glow-pulse,
+  .star-icon,
+  .fg-star {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .greeting-stack.is-entering .year-badge-wrap,
+  .greeting-stack.is-entering .greeting-line-1-wrap,
+  .greeting-stack.is-entering .greeting-line-2-wrap,
+  .greeting-stack.is-entering .greeting-flourish {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}

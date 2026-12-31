@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#05060b">
+  <meta name="color-scheme" content="dark light">
+
+  <title>Happy New Year Samma — 2027</title>
+  <meta name="description" content="A luminous 3D New Year 2027 greeting for Samma, illuminated by fireworks over mountains and water.">
+
+  <!-- Share-link preview metadata -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Happy New Year Samma — 2027">
+  <meta property="og:description" content="Wishing you a radiant, unforgettable 2027. Tap the sky to ignite fireworks.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Happy New Year Samma — 2027">
+  <meta name="twitter:description" content="Wishing you a radiant, unforgettable 2027.">
+
+  <!-- Google Fonts: Great Vibes + Playfair Display + Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+
+  <!-- Inline favicon (champagne gold 4-point star) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070914'/%3E%3Cpath d='M32 8 L37.2 26.8 L56 32 L37.2 37.2 L32 56 L26.8 37.2 L8 32 L26.8 26.8 Z' fill='%23f7df9c'/%3E%3C/svg%3E">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="stage" id="stage" aria-label="New Year 2027 greeting for Samma">
+    <!-- 3D Perspective World Container -->
+    <div class="scene-3d" id="scene3d">
+
+      <!-- Layer 1 (Backplane): Video Background (cropped to hide bottom ~45% hanabi.py editor) -->
+      <div class="layer layer-backdrop" id="layerBackdrop" aria-hidden="true">
+        <div class="video-crop-viewport" id="videoCropViewport">
+          <video
+            id="bgVideo"
+            class="bg-video"
+            src="video_1.mp4"
+            autoplay
+            loop
+            muted
+            playsinline
+            preload="auto"
+          ></video>
+        </div>
+        <!-- Ambient procedural backdrop (auto-hides once video_1.mp4 plays) -->
+        <canvas id="sceneCanvas" class="scene-canvas"></canvas>
+      </div>
+
+      <!-- Layer 2: Atmosphere, Top-Corner Watermark/Timer Masks, Center Readability Vignette -->
+      <div class="layer layer-atmosphere" aria-hidden="true">
+        <div class="mask-top-edge"></div>
+        <div class="mask-corner mask-corner-tl"></div>
+        <div class="mask-corner mask-corner-tr"></div>
+        <div class="mask-center-vignette" id="centerVignette"></div>
+        <div class="mask-bottom-edge"></div>
+        <div class="ambient-glow-pulse" id="ambientGlow"></div>
+      </div>
+
+      <!-- Layer 3: Interactive 3D Sparkles & Click-to-Launch Fireworks Canvas -->
+      <div class="layer layer-particles" aria-hidden="true">
+        <canvas id="fxCanvas" class="fx-canvas"></canvas>
+      </div>
+
+      <!-- Layer 4: Floating 3D Greeting Typography -->
+      <section class="layer layer-greeting" aria-live="polite">
+        <div class="greeting-stack is-entering" id="greetingStack">
+          <div class="greeting-tilt">
+            <!-- Minimal 3D 2027 Badge -->
+            <div class="year-badge-wrap" aria-label="Year 2027">
+              <div class="year-badge" id="yearBadge">
+                <span class="year-badge-border" aria-hidden="true"></span>
+                <span class="year-badge-sheen" aria-hidden="true"></span>
+                <svg class="star-icon star-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2 L14.4 9.6 L22 12 L14.4 14.4 L12 22 L9.6 14.4 L2 12 L9.6 9.6 Z" />
+                </svg>
+                <span class="year-text">2027</span>
+                <svg class="star-icon star-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2 L14.4 9.6 L22 12 L14.4 14.4 L12 22 L9.6 14.4 L2 12 L9.6 9.6 Z" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- Centerpiece Greeting -->
+            <h1 class="greeting-heading">
+              <span class="greeting-line-1-wrap">
+                <span class="ornament-line" aria-hidden="true"></span>
+                <span class="greeting-line-1">Happy New Year</span>
+                <span class="ornament-line" aria-hidden="true"></span>
+              </span>
+
+              <span class="greeting-line-2-wrap" id="nameWrap">
+                <span class="greeting-line-2 greeting-line-2-depth" aria-hidden="true">Samma</span>
+                <span class="greeting-line-2 greeting-line-2-halo" aria-hidden="true">Samma</span>
+                <span class="greeting-line-2 greeting-line-2-face" id="nameFace">Samma</span>
+              </span>
+            </h1>
+
+            <!-- Subtle decorative flourish beneath name -->
+            <div class="greeting-flourish" aria-hidden="true">
+              <span class="flourish-hairline"></span>
+              <svg class="star-icon star-icon-md" viewBox="0 0 24 24">
+                <path d="M12 1.5 L14.2 9.8 L22.5 12 L14.2 14.2 L12 22.5 L9.8 14.2 L1.5 12 L9.8 9.8 Z" />
+              </svg>
+              <span class="flourish-hairline"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Layer 5: Foreground Depth Dust Motes (subtle CSS/SVG twinkle stars in 3D space) -->
+      <div class="layer layer-foreground" id="foregroundStars" aria-hidden="true"></div>
+    </div>
+
+    <!-- Subtle Interactive Hint (auto-fades after first interaction or 7s) -->
+    <div class="interaction-hint" id="interactionHint" aria-hidden="true">
+      <svg class="hint-icon" viewBox="0 0 24 24" fill="none">
+        <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span>Tilt or tap sky for fireworks</span>
+    </div>
+
+    <!-- Minimal Glassmorphism Controls Dock (bottom-right, keeps top corners clean) -->
+    <nav class="controls-dock" aria-label="Greeting controls">
+      <button
+        type="button"
+        class="glass-btn"
+        id="finaleBtn"
+        aria-label="Ignite celebratory fireworks burst"
+        title="Ignite fireworks (Space)"
+      >
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.5 L13.8 8.8 L20.1 10.6 L13.8 12.4 L12 18.7 L10.2 12.4 L3.9 10.6 L10.2 8.8 Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M18.5 16.5 L19.3 18.7 L21.5 19.5 L19.3 20.3 L18.5 22.5 L17.7 20.3 L15.5 19.5 L17.7 18.7 Z" fill="currentColor"/>
+        </svg>
+        <span class="btn-label">Spark</span>
+      </button>
+
+      <button
+        type="button"
+        class="glass-btn"
+        id="replayBtn"
+        aria-label="Replay greeting and video"
+        title="Replay (R)"
+      >
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 8.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4.5 4.6v4.2h4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="btn-label">Replay</span>
+      </button>
+
+      <button
+        type="button"
+        class="glass-btn glass-btn-sound"
+        id="muteBtn"
+        aria-label="Unmute sound"
+        aria-pressed="false"
+        title="Toggle sound (M)"
+      >
+        <svg class="btn-icon icon-muted" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M11 5.5L6.5 9.2H3.5v5.6h3L11 18.5V5.5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <svg class="btn-icon icon-unmuted" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M11 5.5L6.5 9.2H3.5v5.6h3L11 18.5V5.5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M15.2 9.1a4.2 4.2 0 0 1 0 5.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M18.1 6.4a8 8 0 0 1 0 11.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <span class="btn-label" id="muteLabel">Unmute</span>
+      </button>
+    </nav>
+  </main>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
